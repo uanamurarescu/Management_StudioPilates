@@ -13,7 +13,7 @@ def create_tables():
         statements = [s.strip() for s in sql_text.split(";") if s.strip()]
         for stmt in statements:
             cur.execute(stmt)
-        print("OK: Tabelele au fost create cu succes!")
+        print("OK: Tables created successfully!")
         triggers_path = project_root / "sql" / "triggers.sql"
         triggers_text = triggers_path.read_text(encoding="utf-8")
         trigger_blocks = [
@@ -23,7 +23,7 @@ def create_tables():
         ]
         for block in trigger_blocks:
             cur.execute(block)
-        print("OK: Triggerele au fost create cu succes!")
+        print("OK: Triggers created successfully!")
         procedures_path = project_root / "sql" / "procedures.sql"
         procedures_text = procedures_path.read_text(encoding="utf-8")
         proc_blocks = [b.strip() for b in procedures_text.split("-- PROC_END") if b.strip()]
@@ -32,7 +32,7 @@ def create_tables():
         conn.commit()
     except Exception as e:
         conn.rollback()
-        print("Eroare la crearea tabelelor: ", e)
+        print("Error while creating the tables: ", e)
         raise
     finally:
         cur.close()

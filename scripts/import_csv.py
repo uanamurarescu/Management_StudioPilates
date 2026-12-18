@@ -24,9 +24,9 @@ def get_table_info(cur, table: str):
 def import_table_from_csv(table: str, csv_path: Path, truncate_first: bool = False):
     table = table.strip()
     if table not in ALLOWED_TABLES:
-        raise ValueError(f"Tabel invalid. Alege din: {sorted(ALLOWED_TABLES)}")
+        raise ValueError(f"Invalid table. Choose from: {sorted(ALLOWED_TABLES)}")
     if not csv_path.exists():
-        raise FileNotFoundError(f"Nu exista CSV la calea: {csv_path}")
+        raise FileNotFoundError(f"CSV file not found at: {csv_path}")
     conn = get_connection()
     cur = conn.cursor()
     inserted = 0
@@ -37,7 +37,7 @@ def import_table_from_csv(table: str, csv_path: Path, truncate_first: bool = Fal
         with csv_path.open("r", encoding="utf-8", newline="") as f:
             reader = csv.DictReader(f)
             if not reader.fieldnames:
-                raise ValueError("CSV invalid: lipseste header-ul.")
+                raise ValueError("Invalid CSV: missing header.")
             cols = []
             for c in reader.fieldnames:
                 c_clean = c.strip()
@@ -46,7 +46,7 @@ def import_table_from_csv(table: str, csv_path: Path, truncate_first: bool = Fal
                 if c_clean in table_cols:
                     cols.append(c_clean)
             if not cols:
-                raise ValueError("Nu am gasit coloane importabile care sa coincida cu schema DB.")
+                raise ValueError("No importable columns match the database schema.")
             placeholders = ",".join(["%s"] * len(cols))
             col_list = ",".join(cols)
             sql = f"INSERT IGNORE INTO {table} ({col_list}) VALUES ({placeholders});"
@@ -70,17 +70,17 @@ def import_table_from_csv(table: str, csv_path: Path, truncate_first: bool = Fal
                 cur.execute(sql, tuple(values))
                 inserted += cur.rowcount
             conn.commit()
-            print(f"IMPORT OK -> tabel={table}, randuri inserate={inserted}, sarite={skipped}")
+            print(f"IMPORT OK -> table={table}, rows inserted={inserted}, skipped={skipped}")
     except Exception as e:
         conn.rollback()
-        print(f"IMPORT FAIL -> rollback executat. Eroare: {e}")
+        print(f"IMPORT FAIL -> rolled back. Error: {e}")
         raise
     finally:
         cur.close()
         conn.close()
 
 if __name__ == "__main__":
-    t_name = input(f"Tabel ({', '.join(sorted(ALLOWED_TABLES))}): ").strip()
-    p_str = input("Cale fisier CSV (ex: exports/AntrenoriNoi.csv): ").strip()
-    trunc = input("TRUNCATE inainte? (y/n): ").strip().lower() == "y"
+    t_name = input(f"Table ({', '.join(sorted(ALLOWED_TABLES))}): ").strip()
+    p_str = input("CSV file path (e.g. scripts/AntrenoriNoi.csv): ").strip()
+    trunc = input("TRUNCATE first? (y/n): ").strip().lower() == "y"
     import_table_from_csv(t_name, Path(p_str), truncate_first=trunc)

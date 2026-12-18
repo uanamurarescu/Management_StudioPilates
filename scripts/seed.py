@@ -1,6 +1,6 @@
 import random
+from app.db import run_execute, run_select, hash_password
 from faker import Faker
-from app.db import run_execute, run_select
 import os
 from dotenv import load_dotenv
 load_dotenv()
@@ -19,13 +19,13 @@ NUM_USERS = 3000
 NUM_USERS_LOG = 4000
 admin_pass = os.getenv("ADMIN_PASS")
 
-print("Cream user admin fix")
+print("Creating the fixed admin user")
 run_execute(
     "INSERT IGNORE INTO userC (username, password) VALUES (%s, %s);",
-    ("admin", admin_pass)
+    ("admin", hash_password(admin_pass))
 )
 
-print("Generam clienti...")
+print("Generating clients...")
 for _ in range(NUM_CLIENTS):
     run_execute("""
         INSERT INTO Clienti (CNP, Nume, Prenume, Varsta, Nivel_sedentarism, Sesiune_dorita)
@@ -42,7 +42,7 @@ for _ in range(NUM_CLIENTS):
     ))
 
 
-print("Generam useri cu parole simple pentru clienti...")
+print("Generating client users with simple passwords...")
 simple_passwords = [
     "pass8976",
     "parola121",
@@ -56,6 +56,7 @@ simple_passwords = [
     "student9089",
     "stud78"
 ]
+hashed_passwords = [hash_password(p) for p in simple_passwords]
 
 clienti_full = run_select("SELECT ID_client, Nume, Prenume FROM Clienti")
 
@@ -63,7 +64,7 @@ for client in clienti_full:
     client_id, nume, prenume = client
     suffix = fake.unique.bothify(text='#####')
     username = f"{prenume.lower()}.{nume.lower()[:10]}{suffix}"
-    password = random.choice(simple_passwords)
+    password = random.choice(hashed_passwords)
 
     run_execute("""
         INSERT INTO userC (username, password, fk_idClient)
@@ -75,7 +76,7 @@ for client in clienti_full:
     ))
 
 
-print("Generam antrenori...")
+print("Generating trainers...")
 for _ in range(NUM_TRAINERS):
     run_execute("""
         INSERT INTO Antrenori (Nume, Prenume, Nivel_antrenamente, Tip_antrenamente, Scor_feedback)
@@ -90,7 +91,7 @@ for _ in range(NUM_TRAINERS):
         random.randint(1, 5)
     ))
 
-print("Generam sesiuni saptamanale...")
+print("Generating weekly sessions...")
 antrenori = run_select("SELECT ID_antrenor FROM Antrenori")
 for _ in range(NUM_SESSIONS_PER_WEEK):
     run_execute("""
@@ -108,7 +109,7 @@ for _ in range(NUM_SESSIONS_PER_WEEK):
         random.choice(antrenori)[0]
     ))
 
-print("Generam abonamente...")
+print("Generating subscriptions...")
 clienti = run_select("SELECT ID_client FROM Clienti")
 sesiuni = run_select("SELECT ID_sesiune FROM Sesiuni")
 userID = run_select("SELECT ID_user FROM userC")
@@ -125,7 +126,7 @@ for _ in range(NUM_SUBSCRIPTIONS):
         random.choice(userID)[0]
     ))
 
-print("Generam plati...")
+print("Generating payments...")
 abonamente = run_select("SELECT ID_abonament, fk_idClientA FROM Abonamente")
 for abon in abonamente:
     run_execute("""
@@ -133,7 +134,7 @@ for abon in abonamente:
         VALUES (%s, %s)
     """, (abon[1], abon[0]))
 
-print("Generam programari...")
+print("Generating bookings...")
 for _ in range(NUM_BOOKINGS):
     run_execute("""
         INSERT INTO Programari (Data_si_ora, Status_confirmare, fk_idClientPr, fk_idSesiunePr)
@@ -145,7 +146,7 @@ for _ in range(NUM_BOOKINGS):
         random.choice(sesiuni)[0]
     ))
 
-print("Generam review-uri...")
+print("Generating reviews...")
 for _ in range(NUM_REVIEWS):
     comentariu_limitat = fake.text(max_nb_chars=400)
     run_execute("""
@@ -158,7 +159,7 @@ for _ in range(NUM_REVIEWS):
         random.choice(antrenori)[0]
     ))
 
-print("Generam echipamente...")
+print("Generating equipment...")
 for _ in range(NUM_MACHINES):
     run_execute("""
         INSERT INTO Echipamente (Denumire, Stare_echipament, Data_verificare_echipament, fk_idSesiuneE, fk_idAntrenorE)
@@ -172,8 +173,8 @@ for _ in range(NUM_MACHINES):
     ))
 
 
-#user log si user action
-print("Generam user_log...")
+# user log and user actions
+print("Generating user_log...")
 actions = [
     "login",
     "logout",
@@ -186,7 +187,7 @@ actions = [
     "refund_plata"
 ]
 
-print("Initializam user_action avansat...")
+print("Initializing user action states...")
 
 users = run_select("SELECT ID_user FROM userC")
 user_action = {}
@@ -202,7 +203,7 @@ for (user_id,) in users:
         "refund_plata": 0
     }
 
-print("Generam user_log realist...")
+print("Generating a realistic user_log...")
 
 for _ in range(NUM_USERS_LOG):
     user_id = random.choice(list(user_action.keys()))
@@ -262,4 +263,4 @@ for _ in range(NUM_USERS_LOG):
         VALUES (%s, %s)
     """, (user_id, action))
 
-print("Date generate corect!")
+print("Data generated successfully!")

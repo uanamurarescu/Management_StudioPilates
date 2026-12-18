@@ -8,7 +8,7 @@ FOR EACH ROW
 BEGIN
     IF NEW.Activ NOT IN ('DA', 'NU') THEN
         SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Eroare: Statusul abonamentului trebuie sa fie DA sau NU.';
+            SET MESSAGE_TEXT = 'Error: The subscription status must be DA or NU.';
     END IF;
 END
 --TRIGGER_END

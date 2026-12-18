@@ -47,32 +47,32 @@ def normalize(v):
 def get_reports_config():
     return {
         "abonamente_2026": {
-            "title": "Abonamente Active in 2026",
+            "title": "Active Subscriptions in 2026",
             "table_name": "Abonamente",
             "sql": (
                 "SELECT s.Tip_pilates as Eticheta, COUNT(a.ID_abonament) as Valoare "
                 "FROM Abonamente a JOIN Sesiuni s ON a.fk_idSesiuneA = s.ID_sesiune "
                 "WHERE a.Activ = 'DA' GROUP BY s.Tip_pilates"
             ),
-            "columns": ["Tip Sesiune", "Nr. Abonamente"],
+            "columns": ["Session Type", "Subscriptions"],
             "chart_type": "bar",
         },
         "top_echipamente": {
-            "title": "Top Echipamente cu Starea 'Conform'",
+            "title": "Top Equipment in 'Conform' Condition",
             "table_name": "Echipamente",
             "sql": (
                 "SELECT Denumire as Eticheta, COUNT(ID_echipament) as Valoare "
                 "FROM Echipamente WHERE Stare_echipament = 'conform' "
                 "GROUP BY Denumire ORDER BY Valoare DESC"
             ),
-            "columns": ["Echipament", "Unitati"],
+            "columns": ["Equipment", "Units"],
             "chart_type": "pie",
         },
         "programari_2026": {
-            "title": "Top Programari Confirmate in 2026",
+            "title": "Top Confirmed Bookings in 2026",
             "table_name": "Programari",
             "sql": (
-                "SELECT COALESCE(s.Tip_pilates, 'Sesiune Nespecificată') as Eticheta, COUNT(p.ID_programare) as Valoare "
+                "SELECT COALESCE(s.Tip_pilates, 'Unspecified Session') as Eticheta, COUNT(p.ID_programare) as Valoare "
                 "FROM Programari p "
                 "LEFT JOIN Sesiuni s ON p.fk_idSesiunePr = s.ID_sesiune "
                 "WHERE p.Status_confirmare = 'confirmata' "
@@ -80,7 +80,7 @@ def get_reports_config():
                 "GROUP BY s.Tip_pilates "
                 "ORDER BY Valoare DESC"
             ),
-            "columns": ["Tip Sesiune", "Nr. Confirmari"],
+            "columns": ["Session Type", "Confirmed"],
             "chart_type": "line",
         },
     }
@@ -170,10 +170,10 @@ def generate_pdf(report_id, data, config, chart_path):
     elements.append(Spacer(1, 10))
     elements.append(HRFlowable(width="100%", thickness=2, color=colors.HexColor(PINK_MID), spaceAfter=15))
     info_text = (
-        f"Raportul generat reprezinta o resursa folositoare in analiza in adancime "
-        f"a performantelor firmei in anul 2026. Acesta este focusat pe datele "
-        f"apartinand tabelului <b>{config['table_name']}</b>. "
-        f"Raportul a fost generat la data de <b>{datetime.now().strftime('%d-%m-%Y %H:%M:%S')}</b>."
+        f"This report supports an in-depth analysis "
+        f"of the studio's performance in 2026. It focuses on the data "
+        f"from the <b>{config['table_name']}</b> table. "
+        f"The report was generated on <b>{datetime.now().strftime('%d-%m-%Y %H:%M:%S')}</b>."
     )
     elements.append(Paragraph(info_text, styles["Normal"]))
     elements.append(Spacer(1, 20))
@@ -197,7 +197,7 @@ def generate_pdf(report_id, data, config, chart_path):
 def main():
     configs = get_reports_config()
     for r_id, config in configs.items():
-        print(f"Generare: {config['title']}...")
+        print(f"Generating: {config['title']}...")
         data = fetch_data(config["sql"])
         if data:
             export_csv(r_id, data, config["columns"])
@@ -205,7 +205,7 @@ def main():
             c_path = generate_chart(r_id, data, config["title"], config["chart_type"])
             generate_pdf(r_id, data, config, c_path)
         else:
-            print(f"Nu s-au gasit date pentru {r_id}.")
+            print(f"No data found for {r_id}.")
 
 
 if __name__ == "__main__":

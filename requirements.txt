@@ -1,0 +1,10 @@
+bcrypt
+cryptography
+Faker
+Flask
+mariadb
+matplotlib
+numpy
+Pillow
+python-dotenv
+reportlab

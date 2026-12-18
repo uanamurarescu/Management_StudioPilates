@@ -7,7 +7,7 @@ ALLOWED_TABLES = {"Clienti", "Antrenori", "Sesiuni",
 def export_table(table:str, out_Dir: Path = Path("exports")):
     table = table.strip()
     if table not in ALLOWED_TABLES:
-        raise ValueError(f"Tabel invalid. Alege din: {sorted(ALLOWED_TABLES)}")
+        raise ValueError(f"Invalid table. Choose from: {sorted(ALLOWED_TABLES)}")
     out_Dir.mkdir(parents=True, exist_ok=True)
     out_path = out_Dir / f"{table}.csv"
     conn = get_connection()
@@ -25,5 +25,5 @@ def export_table(table:str, out_Dir: Path = Path("exports")):
         cur.close()
         conn.close()
 if __name__ == "__main__":
-    table = input(f"Tabel ({', '.join(ALLOWED_TABLES)}): ").strip()
+    table = input(f"Table ({', '.join(ALLOWED_TABLES)}): ").strip()
     export_table(table)

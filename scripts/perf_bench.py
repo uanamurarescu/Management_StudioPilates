@@ -15,14 +15,14 @@ def get_test_queries():
     try:
         targets = [
             ("userC", "username", "User: Username"),
-            ("Review", "Nota_antrenor", "Review: Nota"),
+            ("Review", "Nota_antrenor", "Review: Rating"),
             ("user_log", "action", "Logs: Action"),
-            ("Programari", "Data_si_ora", "Progr: Data"),
+            ("Programari", "Data_si_ora", "Booking: Date"),
             ("Clienti", "CNP", "Client: CNP"),
-            ("Antrenori", "Scor_feedback", "Antr: Scor"),
-            ("Antrenori", "Tip_antrenamente", "Antr: Tip"),
-            ("Sesiuni", "Tip_pilates", "Sesiune: Pilates"),
-            ("Abonamente", "Activ", "Abonament: Status")
+            ("Antrenori", "Scor_feedback", "Trainer: Score"),
+            ("Antrenori", "Tip_antrenamente", "Trainer: Type"),
+            ("Sesiuni", "Tip_pilates", "Session: Pilates"),
+            ("Abonamente", "Activ", "Subscription: Status")
         ]
         for table, col, label in targets:
             val = run_select(f"SELECT {col} FROM {table} LIMIT 1;")
@@ -34,7 +34,7 @@ def get_test_queries():
                 })
         return queries
     except Exception as e:
-        print(f"Eroare la preluarea datelor: {e}")
+        print(f"Error while fetching data: {e}")
         return []
 
 DROP_SQL = [
@@ -62,7 +62,7 @@ CREATE_SQL = [
 ]
 
 def run_benchmark(queries, label):
-    print(f"Rulăm suita: {label}...")
+    print(f"Running suite: {label}...")
     results = {}
     for q in queries:
         times = []
@@ -83,11 +83,11 @@ def generate_chart(before, after):
     width = 0.35
 
     fig, ax = plt.subplots(figsize=(14, 8))
-    rects1 = ax.bar(x - width/2, before_vals, width, label='Fara Index', color='#e74c3c', alpha=0.8)
-    rects2 = ax.bar(x + width/2, after_vals, width, label='Cu Index', color='#2ecc71', alpha=0.8)
+    rects1 = ax.bar(x - width/2, before_vals, width, label='Without Index', color='#e74c3c', alpha=0.8)
+    rects2 = ax.bar(x + width/2, after_vals, width, label='With Index', color='#2ecc71', alpha=0.8)
 
-    ax.set_ylabel('Timp mediu (ms)')
-    ax.set_title(f'Impactul Indexarii asupra Performantei Query-urilor')
+    ax.set_ylabel('Mean time (ms)')
+    ax.set_title(f'Impact of Indexing on Query Performance')
     ax.set_xticks(x)
     ax.set_xticklabels(labels, rotation=45, ha='right')
     ax.legend()
@@ -98,22 +98,22 @@ def generate_chart(before, after):
 
     fig.tight_layout()
     plt.savefig(CHART_FILE)
-    print(f"\nGrafic generat: {CHART_FILE}")
+    print(f"\nChart saved: {CHART_FILE}")
     plt.show()
 
 def main():
     test_queries = get_test_queries()
     if not test_queries:
-        print("Nu s-au putut genera query-uri de test!")
+        print("Could not generate the test queries!")
         return
-    print("Stergem indexii pentru testul initial...")
+    print("Dropping the indexes for the first test...")
     for sql in DROP_SQL: run_execute(sql)
     before_results = run_benchmark(test_queries, "BEFORE")
 
-    print("\nAplicam indexii...")
+    print("\nCreating the indexes...")
     for sql in CREATE_SQL: run_execute(sql)
 
-    print("\nRulam testele după optimizare...")
+    print("\nRunning the tests after optimization...")
     after_results = run_benchmark(test_queries, "AFTER")
 
     generate_chart(before_results, after_results)

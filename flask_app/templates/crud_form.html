@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% set title = table_cfg["title"] ~ " - " ~ ("Creare" if mode=="create" else "Editare") %}
+{% set title = table_cfg["title"] ~ " - " ~ ("Create" if mode=="create" else "Edit") %}
 {% block content %}
   <div class="page-head">
     <div>
-      <h1>{{ table_cfg["title"] }} • {{ "Creare" if mode=="create" else "Editare" }}</h1>
+      <h1>{{ table_cfg["title"] }} • {{ "Create" if mode=="create" else "Edit" }}</h1>
       <p class="muted">
-        {% if mode=="create" %}Completati datele pentru noua inregistrare.{% else %}Modificati campurile permise.{% endif %}
+        {% if mode=="create" %}Fill in the details for the new record.{% else %}Edit the allowed fields.{% endif %}
       </p>
     </div>
-    <a class="btn btn-ghost" href="{{ url_for('crud_list', table=table) }}">Inapoi</a>
+    <a class="btn btn-ghost" href="{{ url_for('crud_list', table=table) }}">Back</a>
   </div>
   <div class="panel">
     <form method="post" class="form">
@@ -17,7 +17,7 @@
 
         {% if fk_options and f in fk_options %}
           <select name="{{ f }}">
-            <option value="">-- Selecteaza --</option>
+            <option value="">-- Select --</option>
             {% for val, label in fk_options[f] %}
               <option value="{{ val }}"
                 {% if values.get(f)|string == val|string %}selected{% endif %}>
@@ -36,12 +36,12 @@
         {% endif %}
       {% endfor %}
       <div class="actions">
-        <button class="btn" type="submit">{{ "Creeaza" if mode=="create" else "Salveaza Modificarile" }}</button>
-        <a class="btn btn-ghost" href="{{ url_for('crud_list', table=table) }}">Anuleaza</a>
+        <button class="btn" type="submit">{{ "Create" if mode=="create" else "Save Changes" }}</button>
+        <a class="btn btn-ghost" href="{{ url_for('crud_list', table=table) }}">Cancel</a>
       </div>
     </form>
     {% if mode=="edit" %}
-      <p class="muted" style="margin-top:12px;">Identificator inregistrare: <b>{{ rec_id }}</b></p>
+      <p class="muted" style="margin-top:12px;">Record ID: <b>{{ rec_id }}</b></p>
     {% endif %}
   </div>
 {% endblock %}

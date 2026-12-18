@@ -46,5 +46,5 @@ out_path.write_text(
     json.dumps(data, indent=2, ensure_ascii=False),
     encoding = "utf-8"
 )
-print(f"JSON salvat: {out_path}")
+print(f"JSON saved: {out_path}")
 

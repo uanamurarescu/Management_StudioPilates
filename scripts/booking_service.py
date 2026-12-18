@@ -8,7 +8,7 @@ user_data = run_select("""
     LIMIT 1
 """)
 if not user_data:
-    print("Eroare: Nu exista clienti cu acest cont de utilizator.")
+    print("Error: No client has a user account.")
     exit()
 client_id, user_id = user_data[0]
 sessions = [
@@ -17,7 +17,7 @@ sessions = [
     {"id_s": 3, "st": "in asteptare"}
 ]
 sessions_json = json.dumps(sessions)
-print(f"Apelam procedura booking_session pentru Client ID: {client_id}...")
+print(f"Calling procedure booking_session for Client ID: {client_id}...")
 conn = get_connection()
 cur = conn.cursor()
 try:
@@ -29,11 +29,11 @@ try:
         if cur.description is not None:
             cur.fetchall()
     conn.commit()
-    print(f"OK: Abonament creat. order_id = {id_abonament}")
+    print(f"OK: Subscription created. subscription_id = {id_abonament}")
 finally:
     cur.close()
     conn.close()
-print("\nVerificare in DB (abonamente si programari):")
+print("\nCheck in the database (subscriptions and bookings):")
 rows = run_select("""
     SELECT a.ID_abonament, p.fk_idSesiunePr, s.Tip_pilates, p.Status_confirmare
     FROM Abonamente a

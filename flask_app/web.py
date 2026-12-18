@@ -5,7 +5,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from flask import Flask, render_template, request, redirect, url_for, flash, abort
-from app.db import run_select, run_execute
+from app.db import run_select, run_execute, hash_password
 
 app = Flask(__name__)
 app.secret_key = "dev-secret"
@@ -13,7 +13,7 @@ app.secret_key = "dev-secret"
 CRUD_CONFIG = {
     "Clienti": {
         "pk": "ID_client",
-        "title": "Clienti",
+        "title": "Clients",
         "create_fields": ["CNP", "Nume", "Prenume", "Varsta", "Nivel_sedentarism", "Sesiune_dorita"],
         "update_fields": ["Nume", "Prenume", "Varsta", "Nivel_sedentarism", "Sesiune_dorita"],
         "list_fields": ["ID_client", "Nume", "Prenume", "CNP"],
@@ -26,7 +26,7 @@ CRUD_CONFIG = {
     },
     "Antrenori": {
         "pk": "ID_antrenor",
-        "title": "Antrenori",
+        "title": "Trainers",
         "create_fields": ["Nume", "Prenume", "Nivel_antrenamente", "Tip_antrenamente", "Scor_feedback"],
         "update_fields": ["Nivel_antrenamente", "Tip_antrenamente", "Scor_feedback"],
         "list_fields": ["ID_antrenor", "Nume", "Prenume", "Tip_antrenamente"],
@@ -38,7 +38,7 @@ CRUD_CONFIG = {
     },
     "Sesiuni": {
         "pk": "ID_sesiune",
-        "title": "Sesiuni Pilates",
+        "title": "Pilates Sessions",
         "create_fields": ["Tip_pilates", "Tip_sesiune", "Capacitate_maxima", "Nivel_dificultate", "Durata",
                           "Data_si_ora", "fk_idAntrenorS"],
         "update_fields": ["Capacitate_maxima", "Nivel_dificultate", "Durata"],
@@ -48,7 +48,7 @@ CRUD_CONFIG = {
     },
     "userC": {
         "pk": "ID_user",
-        "title": "Conturi Utilizatori",
+        "title": "User Accounts",
         "create_fields": ["username", "password", "fk_idClient"],
         "update_fields": ["password"],
         "list_fields": ["ID_user", "username", "fk_idClient"],
@@ -57,7 +57,7 @@ CRUD_CONFIG = {
     },
     "Abonamente": {
         "pk": "ID_abonament",
-        "title": "Abonamente",
+        "title": "Subscriptions",
         "create_fields": ["Pret", "Durata", "Activ", "fk_idClientA", "fk_idSesiuneA", "fk_idUser"],
         "update_fields": ["Activ"],
         "list_fields": ["ID_abonament", "Pret", "Activ", "fk_idClientA"],
@@ -70,7 +70,7 @@ CRUD_CONFIG = {
     },
     "Plati": {
         "pk": "ID_plata",
-        "title": "Plati",
+        "title": "Payments",
         "create_fields": ["fk_idClientP", "fk_idAbonamentP"],
         "update_fields": [],
         "list_fields": ["ID_plata", "Data_si_ora", "fk_idClientP", "fk_idAbonamentP"],
@@ -82,7 +82,7 @@ CRUD_CONFIG = {
     },
     "Programari": {
         "pk": "ID_programare",
-        "title": "Programari",
+        "title": "Bookings",
         "create_fields": ["Data_si_ora", "Status_confirmare", "fk_idClientPr", "fk_idSesiunePr"],
         "update_fields": ["Status_confirmare"],
         "list_fields": ["ID_programare", "Data_si_ora", "Status_confirmare"],
@@ -148,13 +148,15 @@ def insert_record(table, form):
     for f in fields:
         v = (form.get(f) or "").strip()
         if v == "":
-            raise ValueError(f"Camp obligatoriu lipsa: {f}")
+            raise ValueError(f"Missing required field: {f}")
+        if f == "password":
+            v = hash_password(v)
         values.append(v)
     for f, v in zip(fields, values):
         if f.endswith("_id") and "fk_dropdowns" in cfg and f in cfg["fk_dropdowns"]:
             parent_table, parent_pk, _label = cfg["fk_dropdowns"][f]
             if not record_exists(parent_table, parent_pk, v):
-                raise ValueError(f"Valoare invalida pentru {f} (nu exista in {parent_table}).")
+                raise ValueError(f"Invalid value for {f} (not found in {parent_table}).")
     cols = ", ".join(fields)
     placeholders = ", ".join(["%s"] * len(fields))
     q = f"INSERT INTO {table} ({cols}) VALUES ({placeholders});"
@@ -164,13 +166,15 @@ def update_record(table, rec_id, form):
     cfg = ensure_table_allowed(table)
     fields = cfg["update_fields"]
     if not fields:
-        raise ValueError("Update nepermis pentru acest tabel.")
+        raise ValueError("Updates are not allowed for this table.")
     pairs = []
     values = []
     for f in fields:
         v = (form.get(f) or "").strip()
         if v == "":
-            raise ValueError(f"Camp obligatoriu lipsa: {f}")
+            raise ValueError(f"Missing required field: {f}")
+        if f == "password":
+            v = hash_password(v)
         pairs.append(f"{f}=%s")
         values.append(v)
     values.append(rec_id)
@@ -210,17 +214,17 @@ def setup_required():
 @app.route("/seed-admin")
 def seed_admin():
     if has_any_user():
-        flash("Exista deja utilizatori in sistem.", "info")
+        flash("Users already exist in the system.", "info")
         return redirect(url_for("crud_list", table="userC"))
 
     run_execute("INSERT INTO Clienti (CNP, Nume, Prenume, Varsta,  Nivel_sedentarism, Sesiune_dorita) VALUES (%s, %s, %s, %s, %s, %s)",
                 ("0000000000000","Sistem", "Admin", "99", "Scazut", "reformer pilates"))
-    last_id = run_select("SELECT LAST_INSERT_ID()")[0][0]
+    last_id = run_select("SELECT ID_client FROM Clienti WHERE CNP=%s;", ("0000000000000",))[0][0]
 
     run_execute("INSERT INTO userC (username, password, fk_idClient) VALUES (%s, %s, %s);",
-                ("admin", "admin123", last_id))
+        ("admin", hash_password("admin123"), last_id))
 
-    flash("Cont administrator creat cu succes (user: admin / pass: admin123).", "success")
+    flash("Administrator account created successfully.", "success")
     return redirect(url_for("crud_list", table="userC"))
 
 @app.route("/crud/<table>")
@@ -243,7 +247,7 @@ def crud_create(table):
     if request.method == "POST":
         try:
             insert_record(table, request.form)
-            flash("Creat cu succes.", "success");
+            flash("Created successfully.", "success");
             return redirect(url_for("crud_list", table=table))
         except Exception as e:
             flash(str(e), "error")
@@ -261,7 +265,7 @@ def crud_edit(table, rec_id):
     if request.method == "POST":
         try:
             update_record(table, rec_id, request.form)
-            flash("Update reusit.", "success")
+            flash("Updated successfully.", "success")
             return redirect(url_for("crud_list", table=table))
         except Exception as e:
             flash(str(e), "error")
@@ -283,9 +287,9 @@ def crud_delete(table, rec_id):
     ensure_table_allowed(table)
     try:
         delete_record_safe(table, rec_id)
-        flash("Sters cu succes.", "success")
+        flash("Deleted successfully.", "success")
     except Exception as e:
-        flash(f"Eroare la stergere: {str(e)}", "error")
+        flash(f"Delete error: {str(e)}", "error")
 
     return redirect(url_for("crud_list", table=table))
 
@@ -297,7 +301,9 @@ def search():
         field = (request.form.get("field") or "").strip()
         value = (request.form.get("value") or "").strip()
         try:
-            ensure_table_allowed(table)
+            cfg = ensure_table_allowed(table)
+            if field not in {cfg["pk"], *cfg["create_fields"]}:
+                raise ValueError("Access denied on this column")
             exists = record_exists(table, field, value)
             result = {"ok": True, "exists": exists, "table": table, "field": field, "value": value}
         except Exception as e:

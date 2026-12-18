@@ -1,41 +1,41 @@
 {% extends "base.html" %}
-{% set title = "Cautare" %}
+{% set title = "Search" %}
 
 {% block content %}
   <div class="page-head">
     <div>
-      <h1>Cautare Rapida</h1>
-      <p class="muted">Verifica daca o inregistrare exista in baza de date.</p>
+      <h1>Quick Search</h1>
+      <p class="muted">Check whether a record exists in the database.</p>
     </div>
   </div>
 
   <div class="panel">
     <form method="post" class="form">
-      <label>Tabel</label>
+      <label>Table</label>
       <select name="table">
         {% for t, cfg in site_cfg.items() %}
           <option value="{{ t }}">{{ cfg["title"] }}</option>
         {% endfor %}
       </select>
 
-      <label>Camp (Coloana)</label>
-      <input name="field" placeholder="ex: Nume, CNP sau ID_client">
+      <label>Field (Column)</label>
+      <input name="field" placeholder="e.g. Nume, CNP or ID_client">
 
-      <label>Valoare Cautata</label>
-      <input name="value" placeholder="Introduceti valoarea...">
+      <label>Search Value</label>
+      <input name="value" placeholder="Enter the value...">
 
       <div class="actions">
-        <button class="btn" type="submit">Verifica Existenta</button>
+        <button class="btn" type="submit">Check Record</button>
       </div>
     </form>
 
     {% if result %}
       <hr style="margin:16px 0; opacity:.2;">
       {% if result.ok %}
-        <p>Rezultat pentru <b>{{ result.table }}</b> ({{ result.field }} = {{ result.value }}):</p>
-        <p style="font-size: 1.5rem;"><b>{{ "INREGISTRARE GASITA" if result.exists else "NU EXISTA" }}</b></p>
+        <p>Result for <b>{{ result.table }}</b> ({{ result.field }} = {{ result.value }}):</p>
+        <p style="font-size: 1.5rem;"><b>{{ "RECORD FOUND" if result.exists else "NOT FOUND" }}</b></p>
       {% else %}
-        <p class="muted">Eroare la cautare: {{ result.error }}</p>
+        <p class="muted">Search error: {{ result.error }}</p>
       {% endif %}
     {% endif %}
   </div>

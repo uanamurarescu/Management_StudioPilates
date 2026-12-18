@@ -6,33 +6,33 @@ try:
     user_id = run_select("SELECT ID_user FROM userC LIMIT 1;")[0][0]
     sesiune_id = run_select("SELECT ID_sesiune FROM Sesiuni LIMIT 1;")[0][0]
 except IndexError:
-    print("Eroare de accesare date din tabele")
+    print("Error while reading data from the tables")
 try:
     "INSERT INTO Abonamente (Pret, Durata, Activ, fk_idClientA, fk_idSesiuneA, fk_idUser) VALUES (%s, %s, %s, %s, %s, %s);",
     (100, "1 Luna", "DA", client_id, sesiune_id, user_id)
-    print("OK: Inserare valida")
+    print("OK: Valid insert")
 except Exception as e:
-    print("EROARE:", e)
-print("Inserare invalida")
+    print("ERROR:", e)
+print("Invalid insert")
 try:
     run_execute(
         "INSERT INTO Abonamente (Pret, Durata, Activ, fk_idClientA, fk_idSesiuneA, fk_idUser) VALUES (%s, %s, %s, %s, %s, %s);",
         (100, "1 Luna", "Nj", client_id, sesiune_id, user_id)
     )
-    print("EROARE: Inserare invalida, trigger NEfunctional")
+    print("ERROR: Invalid insert accepted, the trigger does NOT work")
 except Exception as e:
-    print("OK: Inserare invalida, RESPINSA DE TRIGGER")
-    print("Mesaj DB:", e)
+    print("OK: Invalid insert REJECTED BY THE TRIGGER")
+    print("DB message:", e)
 
 print("\nTEST TRIGGER AFTER UPDATE (Review)")
 id_antrenor = run_select("SELECT ID_antrenor, Scor_feedback FROM Antrenori LIMIT 1;")[0]
-print(f"Scor actual antrenor (ID {id_antrenor[0]}): {id_antrenor[1]}")
-print("Facem update pe scor antrenor (review de nota 5/5)")
+print(f"Current trainer score (ID {id_antrenor[0]}): {id_antrenor[1]}")
+print("Adding a 5/5 review to update the trainer score")
 run_execute(
     "INSERT INTO Review (Nota_antrenor, Comentariu, fk_idClientR, fk_idAntrenorR) VALUES (%s, %s, %s, %s);",
     (5, "Excelent!", client_id, id_antrenor[0])
 )
 nou_scor = run_select(f"SELECT Scor_feedback FROM Antrenori WHERE ID_antrenor = {id_antrenor[0]};")[0][0]
-print(f"Scor NOU antrenor după trigger: {nou_scor}")
+print(f"NEW trainer score after the trigger: {nou_scor}")
 
-print("\nTEST TRIGGER FINALIZAT")
+print("\nTRIGGER TEST FINISHED")
